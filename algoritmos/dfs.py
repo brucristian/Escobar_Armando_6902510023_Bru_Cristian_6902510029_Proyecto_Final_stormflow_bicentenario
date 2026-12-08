@@ -7,7 +7,10 @@ def dfs(red, inicio):
     pendientes.push(Nodo((inicio, None)))
     padres = {}
     while pendientes.tamaño:
-        actual, padre = pendientes.pop()
+        par = pendientes.pop()
+        if par is None:
+            raise RuntimeError("Pila inconsistente")
+        actual, padre = par
         if actual in padres:
             continue
         padres[actual] = padre

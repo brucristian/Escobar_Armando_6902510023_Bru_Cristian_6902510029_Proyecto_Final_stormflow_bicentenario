@@ -26,7 +26,7 @@ def convertir(origen, destino):
     guardar('cuenca.csv', 'coeficiente hectareas', filas('Drainage Basin'))
     nombres = ['Tiempo seco', 'Lluvia ligera', 'Lluvia moderada', 'Lluvia fuerte', 'Lluvia extrema']
     guardar('escenarios.csv', 'nombre intensidad',
-            ((nombres[int(r[0])-1], str(r[1]).split()[0]) for r in filas('Precipitation Scenarios')))
+            ((nombres[int(float(str(r[0])))-1], str(r[1]).split()[0]) for r in filas('Precipitation Scenarios')))
     libro.close()
 
 

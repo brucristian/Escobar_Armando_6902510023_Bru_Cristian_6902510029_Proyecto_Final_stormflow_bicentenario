@@ -14,7 +14,9 @@ class Red(unittest.TestCase):
         datos = cargar(DATOS)
         red = datos.red
         self.assertEqual((len(red.pozos),len(red.tuberias)),(46,59))
-        self.assertEqual({t.id for t in red.indice_pozos.obtener('8').salidas},{'P14','P21'})
+        pozo = red.indice_pozos.obtener('8')
+        assert pozo is not None
+        self.assertEqual({t.id for t in pozo.salidas},{'P14','P21'})
         for p in red.pozos:
             orden = bfs(red,p.id)
             padres = dfs(red,p.id)
@@ -22,7 +24,9 @@ class Red(unittest.TestCase):
             ruta = camino(padres,'31')
             self.assertEqual((ruta[0],ruta[-1]),(p.id,'31'))
             for a,b in zip(ruta,ruta[1:]):
-                self.assertIn(b,[t.destino for t in red.indice_pozos.obtener(a).salidas])
+                origen = red.indice_pozos.obtener(a)
+                assert origen is not None
+                self.assertIn(b,[t.destino for t in origen.salidas])
 
     def test_error_con_fila(self):
         with TemporaryDirectory() as temp:

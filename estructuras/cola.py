@@ -21,7 +21,7 @@ class Cola:
 
     def encolar(self, nodo):
         """Agrega un nodo nuevo al final de la cola."""
-        if self.estaVacia():
+        if self.ultimoNodo is None:
             self.primerNodo = nodo
         else:
             self.ultimoNodo.sig = nodo
@@ -30,7 +30,7 @@ class Cola:
         return True
 
     def decolar(self):
-        if self.estaVacia():
+        if self.primerNodo is None:
             print("La Cola esta vacia")
             return None
 

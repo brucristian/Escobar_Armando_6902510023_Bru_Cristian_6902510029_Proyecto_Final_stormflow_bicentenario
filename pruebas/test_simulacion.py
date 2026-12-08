@@ -15,6 +15,7 @@ class Hidrologia(unittest.TestCase):
         d = cargar(DATOS)
         for e in d.escenarios:
             m = Motor(d,e,60,600)
+            s = m.estados[-1]
             for _ in range(60):
                 s = m.avanzar()
                 self.assertLess(abs(s.error_balance),1e-7)
@@ -33,6 +34,7 @@ class Hidrologia(unittest.TestCase):
         self.assertAlmostEqual(sum(int(p.entrada>0) for p in s.pozos.values()),8)
         self.assertAlmostEqual(s.pozos['9'].entrada,aporte_por_fuente(d.cuenca,d.escenarios[-1],8))
         a,b = (d.red.indice_tubos.obtener(k) for k in ('P12','P13'))
+        assert a is not None and b is not None
         self.assertAlmostEqual(s.tubos[a.id].caudal/s.tubos[b.id].caudal,a.capacidad/b.capacidad)
         self.assertGreater(s.tubos[a.id].demanda_pct,100)
         self.assertGreater(s.pozos['9'].reserva,0)

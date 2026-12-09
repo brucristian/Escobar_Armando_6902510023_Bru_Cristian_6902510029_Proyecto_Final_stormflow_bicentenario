@@ -8,6 +8,8 @@ class Motor:
     """Transporta lotes de volumen (m³) entre fronteras de intervalos discretos."""
 
     def __init__(self, datos, escenario, paso=60, lluvia=600):
+        """Valida el intervalo, calcula aportes y retardos e inicia el historial
+        con la red vacía."""
         if paso <= 0 or lluvia < 0:
             raise ValueError("Intervalo o duración de lluvia inválidos")
         self.datos, self.escenario = datos, escenario
@@ -30,6 +32,8 @@ class Motor:
         self.historial.adicionarFinal(Nodo(inicio))
 
     def avanzar(self):
+        """Procesa la lluvia y las llegadas del intervalo, distribuye el volumen
+        disponible y guarda el nuevo estado."""
         anterior = self.estados[-1]
         indice = len(self.estados) - 1
         paso = self.paso
@@ -38,6 +42,8 @@ class Motor:
         entradas = {p.id: 0.0 for p in self.datos.red.pozos}
         transito = {k: v.en_transito for k, v in anterior.tubos.items()}
         eventos = []
+
+        # El intervalo recibe agua de la lluvia y de los viajes que vencen ahora.
         for clave in self.datos.fuentes:
             entradas[clave] += volumen_fuente
         for tubo, volumen in self.agenda.pop(indice, ()):
@@ -65,6 +71,8 @@ class Motor:
             pozos[pozo.id] = actual
             eventos.extend(self._cambios(pozo.id, previo, actual))
 
+
+        # Una instantánea reúne el balance de toda la red al terminar el intervalo.
         estado = Estado(
             anterior.segundos + paso,
             pozos,
@@ -80,7 +88,8 @@ class Motor:
         return estado
 
     def _despachar(self, pozo, disponible, enviado, capacidad, indice, transito, tubos):
-        """Reparte el volumen admitido sin exceder el límite de cada tramo."""
+        """Reparte el envío según la capacidad de cada salida, agenda las
+        llegadas y registra demanda, uso y tránsito."""
         for tubo in pozo.salidas:
             proporcion = tubo.capacidad / capacidad
             volumen = enviado * proporcion
@@ -97,7 +106,8 @@ class Motor:
 
     @staticmethod
     def _cambios(clave, previo, actual):
-        """Solo registra el comienzo o fin de cada condición."""
+        """Genera eventos cuando empieza o termina el ingreso de agua o la
+        acumulación en un pozo."""
         if actual.entrada > 1e-10 >= previo.entrada:
             yield clave, "Comenzó la entrada de agua"
         if actual.entrada <= 1e-10 < previo.entrada:

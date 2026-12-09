@@ -7,6 +7,8 @@ from main import iniciar, StormFlow, QFileDialog
 
 class Escritorio(unittest.TestCase):
     def test_interfaz(self):
+        """Verifica la selección, el reloj, los cinco escenarios, el render y la
+        exportación desde la ventana."""
         app = iniciar()
         w = StormFlow()
         w.show()

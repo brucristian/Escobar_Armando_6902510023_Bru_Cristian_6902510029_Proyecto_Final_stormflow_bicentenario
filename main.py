@@ -38,6 +38,7 @@ from vistas import Mapa, Pieza, Curva, colores
 
 
 def boton(txt, fn):
+    """Crea un botón y conecta el clic con la función recibida."""
     b = QPushButton(txt)
     b.clicked.connect(lambda: fn())
     b.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -45,6 +46,7 @@ def boton(txt, fn):
 
 
 def label(txt="", size=13, color="#B9D9EF", bold=False):
+    """Crea una etiqueta con el tamaño, color y grosor de letra indicados."""
     l = QLabel(txt)
     l.setStyleSheet(
         f"color:{color};font-size:{size}px;font-weight:{700 if bold else 400}"
@@ -53,6 +55,7 @@ def label(txt="", size=13, color="#B9D9EF", bold=False):
 
 
 def fila(*items):
+    """Coloca los controles en una fila e interpreta None como espacio flexible."""
     h = QHBoxLayout()
     for i in items:
         if i is None:
@@ -63,6 +66,8 @@ def fila(*items):
 
 
 def panel(box, weight=0):
+    """Añade un panel al contenedor y devuelve su distribución vertical para
+    insertar controles."""
     f = QFrame()
     f.setObjectName("panel")
     box.addWidget(f, weight)
@@ -73,6 +78,7 @@ def panel(box, weight=0):
 
 
 def tabla(headers, rows):
+    """Construye una tabla de consulta con encabezados y selección por filas."""
     t = QTableWidget(len(rows), len(headers))
     t.setHorizontalHeaderLabels(headers)
     t.verticalHeader().hide()
@@ -87,6 +93,8 @@ def tabla(headers, rows):
 
 class StormFlow(QWidget):
     def __init__(self):
+        """Calcula los escenarios iniciales, construye la ventana y conecta sus
+        controles con el mapa y el reloj."""
         super().__init__()
         self.setWindowTitle("StormFlow  ·  Ciudad Bicentenario")
         self.resize(1360, 900)
@@ -101,6 +109,8 @@ class StormFlow(QWidget):
             k: [i for i, t in self.t.items() if k in (t["origen"], t["destino"])]
             for k in self.pts
         }
+
+        # Cabecera y acciones generales de la ventana.
         root = QVBoxLayout(self)
         root.setContentsMargins(13, 8, 13, 10)
         root.setSpacing(10)
@@ -125,6 +135,8 @@ class StormFlow(QWidget):
         row = QHBoxLayout()
         row.setSpacing(12)
         v.addLayout(row, 1)
+
+        # Panel izquierdo: lluvia, escala de colores y balance.
         side = panel(row)
         lateral = side.parentWidget()
         assert lateral is not None
@@ -166,6 +178,8 @@ class StormFlow(QWidget):
         side.addWidget(label("B A L A N C E", 11))
         side.addWidget(self.balance)
         side.addStretch()
+
+        # Panel central: búsqueda y navegación por el plano.
         mid = panel(row, 6)
         mid.setContentsMargins(5, 6, 5, 5)
         self.map = Mapa(self)
@@ -182,6 +196,8 @@ class StormFlow(QWidget):
             )
         )
         mid.addWidget(self.map, 1)
+
+        # Panel derecho: pieza 3D, conexiones y curva de caudal.
         right = panel(row, 4)
         derecha = right.parentWidget()
         assert derecha is not None
@@ -219,6 +235,8 @@ class StormFlow(QWidget):
         self.maximo = label("", 12, "white", True)
         right.addWidget(self.maximo)
         right.addWidget(Curva(self))
+
+        # Controles de tiempo y reproducción.
         foot = panel(v)
         self.play = boton("Reproducir", self.toggle)
         self.play.setObjectName("play")
@@ -255,7 +273,12 @@ class StormFlow(QWidget):
         self.slider.valueChanged.connect(self.pintar)
 
     def controles(self, p):
+        """Crea los controles de corte, exterior y centrado para la pieza
+        recibida."""
+
         def corte(b):
+            """Cambia la modalidad de corte de la pieza y solicita que se dibuje
+            otra vez."""
             p.corte = b
             p.update()
 
@@ -267,6 +290,8 @@ class StormFlow(QWidget):
         )
 
     def mover(self):
+        """Actualiza la fase de la animación y redibuja el mapa y la pieza sin
+        avanzar el reloj simulado."""
         self.fase += 0.043
         if self.sel not in self.t:
             x, y, _ = self.e["pozos"][self.sel]
@@ -275,6 +300,8 @@ class StormFlow(QWidget):
         self.pieza.update()
 
     def ampliar(self):
+        """Abre una vista ampliada de la pieza con la orientación y el corte
+        actuales."""
         d = QDialog(self)
         d.setWindowTitle(self.title.text())
         d.resize(950, 630)
@@ -293,6 +320,7 @@ class StormFlow(QWidget):
         d.deleteLater()
 
     def buscar(self):
+        """Busca el código escrito y selecciona el pozo o la tubería si existe."""
         k = self.busca.text().strip().upper()
         if k in self.t or k in self.pts:
             self.elegir(k)
@@ -302,11 +330,14 @@ class StormFlow(QWidget):
             )
 
     def todo(self):
+        """Ajusta el centro y la escala del mapa para mostrar la red completa."""
         self.map.c = QPointF(386, 530)
         self.map.h = max(1100, 800 * self.map.height() / self.map.width())
         self.map.update()
 
     def elegir(self, k, centrar=True):
+        """Registra la consulta, selecciona el elemento y actualiza su detalle.
+        Puede centrar el mapa."""
         self.sel = k
         t = self.t.get(k)
         self.log.append([self.act["nombre"], self.e["tiempo"] / 60, k])
@@ -321,6 +352,8 @@ class StormFlow(QWidget):
         self.pintar()
 
     def detalle(self):
+        """Reúne conexiones y series de caudal del elemento seleccionado y
+        calcula sus máximos para la gráfica."""
         k = self.sel
         t = self.t.get(k)
         self.title.setText(("Tubería " if t else "Pozo ") + k)
@@ -370,6 +403,8 @@ class StormFlow(QWidget):
         )
 
     def pintar(self):
+        """Lee la instantánea del reloj y actualiza indicadores, colores, balance
+        y valores de la selección."""
         self.e = e = self.serie[self.slider.value()]
         k = self.sel
         t = self.t.get(k)
@@ -414,6 +449,8 @@ class StormFlow(QWidget):
         self.update()
 
     def cambiar(self, pos):
+        """Carga la serie del escenario elegido, ajusta el reloj y reconstruye su
+        tabla de sobrecargas."""
         self.parar()
         self.act = self.d["escenarios"][self.combo.currentIndex()]
         self.serie = self.act["serie"]
@@ -456,6 +493,8 @@ class StormFlow(QWidget):
         self.base.addWidget(self.tab)
 
     def saltar(self, i, j):
+        """Lleva el reloj al pico de la fila elegida y centra la vista en ese
+        tramo."""
         self.parar()
         r = self.rows[i]
         self.slider.setValue(round(r[3] * 60 / self.d["paso"]))
@@ -463,10 +502,13 @@ class StormFlow(QWidget):
         self.area_scroll.verticalScrollBar().setValue(0)
 
     def parar(self):
+        """Detiene el reloj de reproducción y actualiza el texto del botón."""
         self.reloj.stop()
         self.play.setText("Reproducir")
 
     def toggle(self):
+        """Alterna pausa y reproducción. Al reproducir desde el final vuelve al
+        primer instante."""
         if self.reloj.isActive():
             self.parar()
         else:
@@ -476,11 +518,15 @@ class StormFlow(QWidget):
             self.play.setText("Pausar")
 
     def paso(self):
+        """Avanza una muestra en la barra de tiempo y detiene el reloj al llegar
+        al final."""
         self.slider.setValue(self.slider.value() + 1)
         if self.slider.value() == self.slider.maximum():
             self.parar()
 
     def ficha(self):
+        """Muestra las propiedades del tramo o los recorridos y eventos
+        acumulados del pozo seleccionado."""
         k = self.sel
         t = self.t.get(k)
         if t:
@@ -506,6 +552,8 @@ class StormFlow(QWidget):
         d.exec()
 
     def resultados(self):
+        """Compara el balance final de los escenarios y muestra los elementos
+        consultados durante la sesión."""
         d = QDialog(self)
         d.setWindowTitle("Resultados")
         d.resize(920, 500)
@@ -542,6 +590,8 @@ class StormFlow(QWidget):
         d.exec()
 
     def config(self):
+        """Abre los controles de duración de lluvia, duración total y paso de la
+        simulación."""
         self.parar()
         d = QDialog(self)
         d.setWindowTitle("Tiempo de simulación")
@@ -557,6 +607,8 @@ class StormFlow(QWidget):
             v.addRow(s, w)
 
         def calcular():
+            """Recalcula las series con los tiempos elegidos y limpia las
+            consultas tras una configuración válida."""
             try:
                 self.d = construir(*(w.value() for w in fields))
             except ValueError as err:
@@ -570,6 +622,8 @@ class StormFlow(QWidget):
         d.exec()
 
     def exportar(self):
+        """Guarda en un CSV las filas de sobrecarga del escenario visible cuando
+        se elige un destino."""
         path, _ = QFileDialog.getSaveFileName(
             self, "Guardar", "Sobrecargas.csv", "CSV (*.csv)"
         )
@@ -585,6 +639,8 @@ class StormFlow(QWidget):
 
 
 def iniciar():
+    """Configura la aplicación Qt y devuelve la instancia que ejecutará el ciclo
+    de eventos."""
     app = QApplication(sys.argv)
     app.setStyle("Fusion")
     app.setStyleSheet("""

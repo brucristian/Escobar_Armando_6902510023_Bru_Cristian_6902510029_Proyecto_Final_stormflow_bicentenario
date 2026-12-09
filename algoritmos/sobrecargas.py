@@ -2,6 +2,8 @@
 
 
 def resumir(motor):
+    """Agrupa las muestras con demanda superior al 100 % por tramo. La duración
+    suma todos los intervalos afectados."""
     filas = []
     for tubo in motor.datos.red.tuberias:
         muestras = [(e.segundos, e.tubos[tubo.id]) for e in motor.historial]

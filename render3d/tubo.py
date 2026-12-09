@@ -14,9 +14,13 @@ from PySide6.QtGui import QImage
 
 @lru_cache(maxsize=2)
 def malla(corte):
+    """Genera la malla del tubo y los límites que separan los grupos de
+    materiales para el dibujo."""
     datos = array("f")
 
     def rejilla(nx, ny, material, punto):
+        """Convierte una cuadrícula de muestras en triángulos con posición,
+        normal y material."""
         filas = [
             [(*punto(i / nx, j / ny), material) for j in range(ny + 1)]
             for i in range(nx + 1)
@@ -26,9 +30,13 @@ def malla(corte):
                 datos.extend(f[j] + g[j] + g[j + 1] + f[j] + g[j + 1] + f[j + 1])
 
     def torno(perfil, mat, y=0.0, z=0.0, n=96, inicio=0.0, arco=tau):
+        """Gira un perfil de radios sobre el eje del tubo para formar una
+        superficie de revolución."""
         for (x, r), (xx, rr) in zip(perfil, perfil[1:]):
 
             def punto(u, v):
+                """Interpola la posición y la normal entre dos anillos para una
+                fracción del arco."""
                 a = inicio + arco * v
                 R = r + (rr - r) * u
                 return (
@@ -61,6 +69,8 @@ def malla(corte):
     for lado in (-1, 1):
 
         def perfil(p, m):
+            """Orienta el perfil hacia el extremo actual antes de generar su
+            superficie."""
             torno([(lado * x, r) for x, r in p], m)
 
         perfil(
@@ -141,11 +151,16 @@ def malla(corte):
 
 
 class CrearContexto(Protocol):
-    def __call__(self, *, require: int, backend: str = ...) -> gl.Context: ...
+    def __call__(self, *, require: int, backend: str = ...) -> gl.Context:
+        """Define la firma que debe aceptar la función que crea un contexto de
+        OpenGL."""
+        ...
 
 
 class Motor3D:
     def __init__(self):
+        """Prepara el contexto gráfico, compila los sombreadores y configura la
+        mezcla y la profundidad."""
         # La opción backend de glcontext admite el nombre EGL en Linux.
         crear = cast(CrearContexto, gl.create_standalone_context)
         self.ctx = (
@@ -173,6 +188,8 @@ class Motor3D:
         self.fbo = None
 
     def imagen(self, w, h, corte, giro, alto, zoom, uso, tiempo, pozo=None):
+        """Renderiza el tubo o pozo con la cámara y el flujo indicados y devuelve
+        la imagen que pinta Qt."""
         clave = (corte, pozo is not None)
         if clave not in self.objetos:
             data, m, s, n = malla(corte) if pozo is None else camara(corte)
@@ -226,4 +243,6 @@ class Motor3D:
 
 @lru_cache(maxsize=1)
 def motor():
+    """Devuelve el motor gráfico compartido para reutilizar el contexto entre
+    fotogramas."""
     return Motor3D()

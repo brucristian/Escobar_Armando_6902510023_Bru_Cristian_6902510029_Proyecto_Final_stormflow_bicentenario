@@ -2,6 +2,8 @@ from estructuras.cola import Cola, Nodo
 
 
 def bfs(red, inicio):
+    """Recorre las salidas por niveles desde el pozo inicial y devuelve los
+    identificadores en orden de visita."""
     pendientes = Cola()
     pendientes.encolar(Nodo(inicio))
     visitados = {inicio}

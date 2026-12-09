@@ -19,11 +19,15 @@ colores = ["#2DD4A7", "#FACC15", "#FB923C", "#FB5B5B", "#9F1239"]
 
 
 def tono(v):
+    """Devuelve el color de Qt que corresponde al porcentaje representado en el
+    mapa."""
     return QColor(colores[sum(v > k + 1e-7 for k in (25, 50, 75, 100))])
 
 
 class Mapa(QWidget):
     def __init__(self, a):
+        """Carga y prepara el plano de fondo e inicializa el centro y la escala
+        de la vista."""
         super().__init__()
         self.a = a
         self.c = QPointF(351, 423)
@@ -35,18 +39,26 @@ class Mapa(QWidget):
         self.setMinimumSize(300, 340)
 
     def zoom(self, f):
+        """Multiplica la altura visible por el factor y limita la escala antes de
+        redibujar."""
         self.h = max(80, min(1700, self.h * f))
         self.update()
 
     def mousePressEvent(self, e):
+        """Guarda la posición inicial para distinguir un clic de un arrastre del
+        mapa."""
         self.inicio = self.ultimo = e.position()
 
     def mouseMoveEvent(self, e):
+        """Desplaza el centro del mapa según la distancia arrastrada y la escala
+        actual."""
         self.c -= (e.position() - self.ultimo) * self.h / self.height()
         self.ultimo = e.position()
         self.update()
 
     def mouseReleaseEvent(self, e):
+        """Al detectar un clic corto, busca el elemento bajo el cursor y lo
+        selecciona."""
         if (e.position() - self.inicio).manhattanLength() < 5:
             for k, path in reversed(self.zonas):
                 if path.contains(e.position()):
@@ -54,9 +66,12 @@ class Mapa(QWidget):
                     break
 
     def wheelEvent(self, e):
+        """Acerca o aleja el mapa según el sentido de la rueda."""
         self.zoom(0.83 if e.angleDelta().y() > 0 else 1.2)
 
     def paintEvent(self, event):
+        """Proyecta pozos y tuberías sobre el plano y registra sus zonas de
+        selección."""
         a = self.a
         p = QPainter(self)
         p.setRenderHints(
@@ -113,6 +128,7 @@ class Mapa(QWidget):
 
 class Pieza(QWidget):
     def __init__(self, a):
+        """Prepara la vista de la pieza con corte inicial y cámara centrada."""
         super().__init__()
         self.a = a
         self.corte = True
@@ -121,15 +137,19 @@ class Pieza(QWidget):
         self.setCursor(Qt.CursorShape.OpenHandCursor)
 
     def reset(self):
+        """Restablece el giro, la inclinación y el acercamiento de la cámara."""
         self.giro = 0.60
         self.inclinacion = 0.36
         self.z = 0.92
         self.update()
 
     def mousePressEvent(self, e):
+        """Guarda el punto de inicio del arrastre que rotará la pieza."""
         self.last = e.position()
 
     def mouseMoveEvent(self, e):
+        """Convierte el desplazamiento del cursor en giro e inclinación de la
+        cámara."""
         d = e.position() - self.last
         self.last = e.position()
         self.giro += d.x() * 0.012
@@ -137,10 +157,13 @@ class Pieza(QWidget):
         self.update()
 
     def wheelEvent(self, e):
+        """Ajusta el acercamiento de la pieza dentro del intervalo permitido."""
         self.z = min(3, max(0.45, self.z * (1.1 if e.angleDelta().y() > 0 else 0.91)))
         self.update()
 
     def paintEvent(self, event):
+        """Dibuja la pieza con sus caudales actuales. Si falla el render 3D, usa
+        la representación simplificada."""
         a = self.a
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -227,9 +250,13 @@ class Pieza(QWidget):
         faces = []
 
         def ring(x, r, t):
+            """Calcula las coordenadas 3D de un punto del anillo de la tubería para construir el
+            dibujo simplificado."""
             return (x, r * sin(t), r * cos(t))
 
         def cara(points, color):
+            """Reúne la cara proyectada con su profundidad y color para pintarla
+            en orden."""
             faces.append(
                 (
                     sum(x * b + z * c for x, y, z in points) / len(points),
@@ -239,6 +266,8 @@ class Pieza(QWidget):
             )
 
         def banda(x, y, r, R, base, abierta=False):
+            """Genera las caras de una banda entre dos anillos y deja visible el
+            corte cuando corresponde."""
             for i in range(64):
                 t = i * pi / 32
                 u = t + pi / 32
@@ -284,16 +313,22 @@ class Pieza(QWidget):
 
 class Curva(QWidget):
     def __init__(self, a):
+        """Vincula la gráfica con la ventana para consultar las series y el
+        instante seleccionado."""
         super().__init__()
         self.a = a
         self.setFixedHeight(53)
 
     def mousePressEvent(self, e):
+        """Traduce la posición horizontal del clic al índice del reloj de
+        simulación."""
         self.a.slider.setValue(
             round(e.position().x() / self.width() * self.a.slider.maximum())
         )
 
     def paintEvent(self, event):
+        """Traza la serie de caudal y el instante actual. Para los pozos
+        superpone las curvas de entrada y salida."""
         a = self.a
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)

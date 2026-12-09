@@ -7,9 +7,13 @@ from functools import lru_cache
 
 @lru_cache(maxsize=2)
 def camara(corte):
+    """Genera los vértices y límites de dibujo de la cámara del pozo, en corte o
+    completa."""
     datos = array("f")
 
     def superficie(nx, ny, mat, fn):
+        """Muestrea una superficie paramétrica y añade a la malla los triángulos
+        con su material."""
         filas = [
             [(*fn(i / nx, j / ny), mat) for j in range(ny + 1)] for i in range(nx + 1)
         ]
@@ -18,9 +22,13 @@ def camara(corte):
                 datos.extend(f[j] + g[j] + g[j + 1] + f[j] + g[j + 1] + f[j + 1])
 
     def perfil(puntos, mat, vertical=True, y0=0.0, x0=0.0, z0=0.0, abierto=False, n=80):
+        """Gira segmentos del perfil alrededor del eje para formar paredes o
+        conductos de la cámara."""
         for (x, r), (xx, rr) in zip(puntos, puntos[1:]):
 
             def punto(u, v):
+                """Calcula la posición y la normal de una muestra entre dos
+                radios del perfil del pozo."""
                 a = (2.98 + 3.49 * v) if abierto else tau * v
                 c, s = cos(a), sin(a)
                 R = r + u * (rr - r)
@@ -72,6 +80,8 @@ def camara(corte):
     for lado, y in [(-1, 0.48), (1, -0.96)]:
 
         def boca(p, m):
+            """Construye la boca de la conexión en el lado y la altura que
+            corresponden."""
             perfil([(lado * x, r) for x, r in p], m, False, y)
 
         boca([(1.06, 0.31), (1.06, 0.39), (2.27, 0.39), (2.27, 0.31), (1.06, 0.31)], 4)

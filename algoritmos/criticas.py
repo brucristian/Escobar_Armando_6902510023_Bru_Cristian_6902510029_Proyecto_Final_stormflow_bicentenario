@@ -1,7 +1,9 @@
-COLORES = ('#218451', '#e1b32d', '#ed811c', '#d4433d', '#831839')
+COLORES = ("#218451", "#e1b32d", "#ed811c", "#d4433d", "#831839")
 
 
 def color(porcentaje):
+    """Asigna un color al porcentaje de demanda según los límites de 25, 50, 75 y
+    100 %."""
     for limite, tono in zip((25, 50, 75, 100), COLORES):
         if porcentaje <= limite + 1e-9:
             return tono
@@ -9,7 +11,8 @@ def color(porcentaje):
 
 
 def clasificar(estados):
-    """Máximo histórico de demanda, con minuto de la primera aparición."""
+    """Guarda el primer máximo de demanda de cada tramo, su instante en segundos
+    y su caudal. Ordena los tramos de mayor a menor demanda."""
     picos = {}
     for estado in estados:
         for clave, tubo in estado.tubos.items():

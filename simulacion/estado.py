@@ -29,4 +29,6 @@ class Estado:
 
     @property
     def error_balance(self):
+        """Calcula el residuo en m³ al restar del volumen generado la descarga,
+        la reserva y el volumen en tránsito."""
         return self.generado - self.descargado - self.reserva - self.transito

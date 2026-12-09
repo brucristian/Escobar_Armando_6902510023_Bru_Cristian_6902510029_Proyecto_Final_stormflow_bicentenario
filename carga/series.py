@@ -32,6 +32,8 @@ RAIZ = Path(__file__).resolve().parents[1]
 
 
 def ejecutar(datos, escenario, lluvia, duracion, paso):
+    """Ejecuta un escenario por intervalos y prepara sus series de pozos,
+    tuberías y sobrecargas para la ventana."""
     motor = Motor(datos, escenario, paso, lluvia * 60)
     for _ in range(duracion * 60 // paso):
         motor.avanzar()
@@ -64,6 +66,8 @@ def ejecutar(datos, escenario, lluvia, duracion, paso):
 
 
 def construir(lluvia=10, duracion=60, paso=60) -> RedCalculada:
+    """Valida los tiempos, carga datos y coordenadas, calcula las rutas y reúne
+    los resultados de los cinco escenarios."""
     if not (0 <= lluvia <= duracion <= 1440 and duracion > 0 and 1 <= paso <= 600):
         raise ValueError("Revisa los tiempos de lluvia y simulación.")
     if duracion * 60 % paso or duracion * 60 // paso > 1000:

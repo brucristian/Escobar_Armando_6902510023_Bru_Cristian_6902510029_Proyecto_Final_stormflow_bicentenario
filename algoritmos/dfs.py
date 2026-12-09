@@ -3,6 +3,8 @@ from estructuras.pila import Pila
 
 
 def dfs(red, inicio):
+    """Explora las salidas con una pila y registra el padre con el que se
+    descubre cada pozo."""
     pendientes = Pila()
     pendientes.push(Nodo((inicio, None)))
     padres = {}
@@ -20,6 +22,8 @@ def dfs(red, inicio):
 
 
 def camino(padres, fin):
+    """Reconstruye la ruta desde el origen hasta el destino siguiendo los padres
+    de DFS. Devuelve una lista vacía si el destino es inalcanzable."""
     pila = Pila()
     if fin not in padres:
         return []
